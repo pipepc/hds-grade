@@ -1,7 +1,7 @@
 const PER_PAGE = 50;
 const $ = id => document.getElementById(id);
 
-let releases = [], page = 0, sort = { key: 'score', dir: -1 };
+let releases = [], page = 0, sort = { key: 'price', dir: -1 };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const money = n => n == null ? 'Sin stock' : n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
@@ -109,10 +109,15 @@ $('rows').onclick = e => { const b = e.target.closest('[data-id]'); if (b) showD
 document.querySelector('main').onclick = e => {
   const key = e.target.dataset.sort;
   if (!key) return;
-  sort = { key, dir: sort.key === key ? -sort.dir : key === 'score' || key === 'have' ? -1 : 1 };
+  sort = { key, dir: sort.key === key ? -sort.dir : ['score', 'have', 'price'].includes(key) ? -1 : 1 };
   page = 0; render();
 };
 $('q').oninput = $('format').onchange = () => { page = 0; render(); };
+$('reset').onclick = () => {
+  $('q').value = ''; $('format').value = '';
+  sort = { key: 'price', dir: -1 };
+  page = 0; render();
+};
 $('prev').onclick = () => { page--; render(); };
 $('next').onclick = () => { page++; render(); };
 const close = () => { $('detail').hidden = true; selected = null; document.body.classList.remove('open'); };

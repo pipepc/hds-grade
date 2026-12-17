@@ -26,10 +26,7 @@ async function api(route, params = {}) {
 // Escribe la tabla en el HTML para que los buscadores la lean sin ejecutar JavaScript
 function seo(list) {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const rated = list.filter(r => r.info?.votes);
-  const mean = rated.reduce((s, r) => s + r.info.rating, 0) / (rated.length || 1);
-  const score = r => r.info?.votes ? (r.info.votes * r.info.rating + 5 * mean) / (r.info.votes + 5) : 0;
-  const rows = [...list].sort((a, b) => score(b) - score(a)).map(r => `<tr><td></td><td>${esc(r.title)}</td><td>${r.year ?? ''}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td><td>${r.info?.have ?? ''}</td><td>${r.info?.price != null ? r.info.price.toFixed(2).replace('.', ',') + ' €' : 'Sin stock'}</td></tr>`).join('');
+  const rows = [...list].sort((a, b) => (b.info?.price ?? -1) - (a.info?.price ?? -1)).map(r => `<tr><td></td><td>${esc(r.title)}</td><td>${r.year ?? ''}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td><td>${r.info?.have ?? ''}</td><td>${r.info?.price != null ? r.info.price.toFixed(2).replace('.', ',') + ' €' : 'Sin stock'}</td></tr>`).join('');
   let html = fs.readFileSync('public/index.html', 'utf8')
     .replace(/<tbody id="rows">[\s\S]*?<\/tbody>/, () => `<tbody id="rows">${rows}</tbody>`);
 

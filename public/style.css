@@ -30,3 +30,6 @@ nav { justify-content:center; margin-top:16px; }
 .thumbs img { width:56px; height:56px; object-fit:cover; display:block; }
 /* En pantallas anchas la página se estrecha en lugar de quedar tapada */
 @media (min-width:900px) { body.open { padding-right:440px; } }
+/* La columna activa ya muestra ▲ o ▼; las demás ordenables muestran ↕ */
+th button:not([aria-pressed="true"])::after { content:" ↕"; opacity:.5; }
+th button { white-space:nowrap; }
