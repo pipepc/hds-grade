@@ -34,7 +34,7 @@ function filtered() {
   const rated = releases.filter(r => r.info?.votes);
   const mean = rated.reduce((s, r) => s + r.info.rating, 0) / (rated.length || 1);
   const value = r => sort.key === 'score' ? score(r, mean)
-    : sort.key === 'price' ? r.info?.price ?? null : r[sort.key];
+    : sort.key === 'price' || sort.key === 'have' ? r.info?.[sort.key] ?? null : r[sort.key];
   return releases
     .filter(r => `${r.title} ${r.country} ${r.catno}`.toLowerCase().includes(q) && r.format.includes(f))
     .sort((a, b) => {
@@ -55,6 +55,7 @@ function render() {
       <td>${r.thumb ? `<img class="cover" loading="lazy" src="${esc(r.thumb)}" alt="Portada de ${esc(r.title)}">` : ''}</td>
       <td><button data-id="${r.id}">${esc(r.title)}</button><br><small>${esc(r.catno)}</small></td>
       <td>${r.year ?? '—'}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td>
+      <td>${r.info?.have?.toLocaleString('es-ES') ?? '—'}</td>
       <td>${r.info ? money(r.info.price) : '…'}</td>
     </tr>`).join('');
   if (focused) $('rows').querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
@@ -108,7 +109,7 @@ $('rows').onclick = e => { const b = e.target.closest('[data-id]'); if (b) showD
 document.querySelector('main').onclick = e => {
   const key = e.target.dataset.sort;
   if (!key) return;
-  sort = { key, dir: sort.key === key ? -sort.dir : key === 'score' ? -1 : 1 };
+  sort = { key, dir: sort.key === key ? -sort.dir : key === 'score' || key === 'have' ? -1 : 1 };
   page = 0; render();
 };
 $('q').oninput = $('format').onchange = () => { page = 0; render(); };
