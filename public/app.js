@@ -68,18 +68,29 @@ function render() {
   });
 }
 
+function gallery(d, title) {
+  const images = d.images || [];
+  if (!images.length) return '';
+  const main = `<img id="photo" src="${esc(images[0][0])}" alt="Imagen de ${esc(title)}">`;
+  if (images.length === 1) return main;
+  return main + `<div class="thumbs">${images.map(([full, small], i) =>
+    `<button data-full="${esc(full)}" aria-label="Ver imagen ${i + 1}" aria-pressed="${!i}"><img src="${esc(small || full)}" alt="" loading="lazy"></button>`).join('')}</div>`;
+}
+
 let selected;
 async function showDetail(id) {
   selected = id;
   const r = releases.find(x => x.id === id);
   $('detail').hidden = false;
+  $('detail').scrollTop = 0;
+  document.body.classList.add('open');
   $('content').innerHTML = `<h2>${esc(r.title)}</h2><p>Cargando detalle…</p>`;
   try {
     const d = await getJSON(`details/${id}.json`);
     if (selected !== id) return;
     $('content').innerHTML = `
       <h2>${esc(r.title)}</h2>
-      ${d.image ? `<img src="${esc(d.image)}" alt="Portada de ${esc(r.title)}">` : ''}
+      ${gallery(d, r.title)}
       <p>${esc(r.format)}<br>${esc(r.country)}, ${esc(d.released || r.year || 'fecha desconocida')}<br>Catálogo: ${esc(r.catno)}</p>
       <p>${d.votes ? `★ ${d.rating.toFixed(2)} con ${d.votes} votos` : 'Sin votos'}<br>
       ${d.forSale ? `${d.forSale} a la venta desde ${money(d.price)}` : 'Ninguna copia a la venta'}</p>
@@ -103,8 +114,14 @@ document.querySelector('main').onclick = e => {
 $('q').oninput = $('format').onchange = () => { page = 0; render(); };
 $('prev').onclick = () => { page--; render(); };
 $('next').onclick = () => { page++; render(); };
-const close = () => { $('detail').hidden = true; selected = null; };
+const close = () => { $('detail').hidden = true; selected = null; document.body.classList.remove('open'); };
 $('close').onclick = close;
+$('content').onclick = e => {
+  const b = e.target.closest('[data-full]');
+  if (!b) return;
+  $('photo').src = b.dataset.full;
+  $('content').querySelectorAll('[data-full]').forEach(x => x.setAttribute('aria-pressed', x === b));
+};
 document.onkeydown = e => { if (e.key === 'Escape') close(); };
 
 render();

@@ -75,7 +75,7 @@ async function main() {
           ...r.info,
           forSale: d.num_for_sale || 0,
           released: d.released_formatted || d.released,
-          image: d.images?.[0]?.uri,
+          images: (d.images || []).map(i => [i.uri, i.uri150]),
           tracks: (d.tracklist || []).map(t => [t.position, t.title, t.duration]),
           ids: (d.identifiers || []).map(i => [i.type, i.value]),
           notes: d.notes,
