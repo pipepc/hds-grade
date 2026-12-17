@@ -3,6 +3,8 @@ const fs = require('fs');
 
 const TOKEN = process.env.DISCOGS_TOKEN;
 if (!TOKEN) throw new Error('Falta DISCOGS_TOKEN');
+// Identificadores de Discogs que no deben aparecer en la web
+const BLACKLIST = new Set(require('./blacklist.json').map(Number));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function api(route, params = {}) {
@@ -51,6 +53,7 @@ async function main() {
       const data = await api('/database/search', { type: 'release', artist: 'Héroes Del Silencio', per_page: 100, page });
       pages = data.pagination.pages;
       for (const r of data.results) {
+        if (BLACKLIST.has(r.id)) continue;
         if (!/h[eé]roes del silencio/i.test(r.title)) continue;
         list.push({
           id: r.id, title: r.title.replace(/^.*? - /, ''), year: Number(r.year) || null,
