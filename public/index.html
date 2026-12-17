@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Héroes del Silencio en Discogs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Héroes del Silencio</h1>
+    <p>Todas sus ediciones en Discogs, con la nota de la comunidad y el precio más barato a la venta.</p>
+  </header>
+
+  <main>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Buscar título, país o catálogo" aria-label="Buscar">
+      <select id="format" aria-label="Formato">
+        <option value="">Todos los formatos</option>
+        <option>Vinyl</option><option>CD</option><option>Cassette</option>
+      </select>
+    </div>
+    <p id="status" role="status">Cargando…</p>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>Portada</th>
+          <th><button data-sort="title">Título</button></th>
+          <th><button data-sort="year">Año</button></th>
+          <th>Formato</th>
+          <th>País</th>
+          <th><button data-sort="score">Valoración</button></th>
+          <th><button data-sort="price">Precio desde</button></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <nav>
+      <button id="prev">Anterior</button>
+      <span id="page"></span>
+      <button id="next">Siguiente</button>
+    </nav>
+  </main>
+  <footer><small>Esta aplicación usa la API de Discogs, pero no está afiliada, patrocinada ni respaldada por Discogs. Datos de <a href="https://www.discogs.com">Discogs</a>.</small></footer>
+
+  <aside id="detail" hidden aria-label="Detalle de la edición">
+    <button id="close">Cerrar</button>
+    <div id="content"></div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
