@@ -21,6 +21,29 @@ async function api(route, params = {}) {
   throw new Error('Discogs: demasiadas peticiones');
 }
 
+// Escribe la tabla en el HTML para que los buscadores la lean sin ejecutar JavaScript
+function seo(list) {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const rated = list.filter(r => r.info?.votes);
+  const mean = rated.reduce((s, r) => s + r.info.rating, 0) / (rated.length || 1);
+  const score = r => r.info?.votes ? (r.info.votes * r.info.rating + 5 * mean) / (r.info.votes + 5) : 0;
+  const rows = [...list].sort((a, b) => score(b) - score(a)).map(r => `<tr><td></td><td>${esc(r.title)}</td><td>${r.year ?? ''}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td><td>${r.info?.price != null ? r.info.price.toFixed(2).replace('.', ',') + ' €' : 'Sin stock'}</td></tr>`).join('');
+  let html = fs.readFileSync('public/index.html', 'utf8')
+    .replace(/<tbody id="rows">[\s\S]*?<\/tbody>/, () => `<tbody id="rows">${rows}</tbody>`);
+
+  const url = (process.env.SITE_URL || '').replace(/\/?$/, '/');
+  if (url !== '/') {
+    const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Héroes del Silencio: índice de valoración de sus discos', url, inLanguage: 'es', dateModified: new Date().toISOString(), about: { '@type': 'MusicGroup', name: 'Héroes del Silencio' } };
+    html = html.replace('</head>', () => `  <link rel="canonical" href="${url}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${url}og.png">
+  <script type="application/ld+json">${JSON.stringify(ld)}</script>
+</head>`);
+    fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${url}</loc><lastmod>${new Date().toISOString()}</lastmod></url></urlset>`);
+  }
+  fs.writeFileSync('public/index.html', html);
+}
+
 async function main() {
     const list = [];
     let page = 1, pages = 1;
@@ -65,6 +88,7 @@ async function main() {
     // Si falla demasiado, no se publica y sigue en línea la versión anterior
     if (!list.length || failed > list.length / 10) throw new Error(`Fallaron ${failed} ediciones`);
     fs.writeFileSync('public/data.json', JSON.stringify({ updated: Date.now(), releases: list }));
+    seo(list);
 }
 
 main().catch(e => { console.error(e.message); process.exit(1); });

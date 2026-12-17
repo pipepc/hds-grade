@@ -3,24 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Héroes del Silencio en Discogs</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+  <title>Héroes del Silencio: índice de valoración de sus discos</title>
+  <meta name="description" content="Índice de vinilos, CD y casetes de Héroes del Silencio ordenado por la valoración de los coleccionistas de Discogs, con precios desde y detalle de cada edición.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="Héroes del Silencio: índice de valoración de sus discos">
+  <meta property="og:description" content="Índice de vinilos, CD y casetes de Héroes del Silencio ordenado por la valoración de los coleccionistas de Discogs, con precios desde y detalle de cada edición.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Héroes del Silencio</h1>
-    <p>Todas sus ediciones en Discogs, con la nota de la comunidad y el precio más barato a la venta.</p>
+    <h1>Héroes del Silencio: índice de valoración de sus discos</h1>
+    <p>Vinilos, CD y casetes ordenados según la nota de los coleccionistas de Discogs, con el precio desde el que puedes conseguir cada edición.</p>
   </header>
 
   <main>
+    <h2>Discografía valorada, edición por edición</h2>
     <div class="filters">
       <input id="q" type="search" placeholder="Buscar título, país o catálogo" aria-label="Buscar">
       <select id="format" aria-label="Formato">
         <option value="">Todos los formatos</option>
         <option>Vinyl</option><option>CD</option><option>Cassette</option>
       </select>
+      <button data-sort="score">Ordenar por valoración</button>
     </div>
     <p id="status" role="status">Cargando…</p>
     <div class="scroll">
@@ -31,7 +40,6 @@
           <th><button data-sort="year">Año</button></th>
           <th>Formato</th>
           <th>País</th>
-          <th><button data-sort="score">Valoración</button></th>
           <th><button data-sort="price">Precio desde</button></th>
         </tr></thead>
         <tbody id="rows"></tbody>

@@ -1,9 +1,9 @@
 :root { --wine:#24101a; --panel:#361a28; --bone:#eee6da; --muted:#b9a5a8; --gold:#d0a94f; }
 * { box-sizing: border-box; }
-body { margin:0; background:var(--wine); color:var(--bone); font:16px/1.45 'Alegreya Sans', sans-serif; }
+body { margin:0; background:var(--wine); color:var(--bone); line-height:1.45; }
 header, main, footer { max-width:1150px; margin:auto; padding:24px 20px; }
-h1 { font:600 clamp(2.6rem,8vw,5.5rem)/1 'Grenze Gotisch', serif; color:var(--gold); margin:0; }
-h2 { font:600 2rem/1.1 'Grenze Gotisch', serif; color:var(--gold); }
+h1 { font-size:clamp(1.8rem,5vw,3rem); line-height:1.15; color:var(--gold); margin:0; }
+h2 { color:var(--gold); line-height:1.2; }
 a { color:var(--gold); }
 form, .filters, nav { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 input, select, button { font:inherit; color:inherit; background:var(--panel); border:1px solid #6b4453; border-radius:4px; padding:8px 12px; }

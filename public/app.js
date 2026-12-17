@@ -52,10 +52,9 @@ function render() {
   const focused = document.activeElement?.dataset.id;
   $('rows').innerHTML = all.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map(r => `
     <tr>
-      <td>${r.thumb ? `<img class="cover" loading="lazy" src="${esc(r.thumb)}" alt="">` : ''}</td>
+      <td>${r.thumb ? `<img class="cover" loading="lazy" src="${esc(r.thumb)}" alt="Portada de ${esc(r.title)}">` : ''}</td>
       <td><button data-id="${r.id}">${esc(r.title)}</button><br><small>${esc(r.catno)}</small></td>
       <td>${r.year ?? '—'}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td>
-      <td>${!r.info ? '…' : r.info.votes ? `★ ${r.info.rating.toFixed(2)} <small>(${r.info.votes})</small>` : 'Sin votos'}</td>
       <td>${r.info ? money(r.info.price) : '…'}</td>
     </tr>`).join('');
   if (focused) $('rows').querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
@@ -65,7 +64,7 @@ function render() {
   document.querySelectorAll('[data-sort]').forEach(b => {
     const on = b.dataset.sort === sort.key;
     b.setAttribute('aria-pressed', on);
-    b.textContent = b.textContent.replace(/ [▲▼]$/, '') + (on ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
+    if (b.closest('th')) b.textContent = b.textContent.replace(/ [▲▼]$/, '') + (on ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
   });
 }
 
@@ -95,7 +94,7 @@ async function showDetail(id) {
 }
 
 $('rows').onclick = e => { const b = e.target.closest('[data-id]'); if (b) showDetail(Number(b.dataset.id)); };
-document.querySelector('thead').onclick = e => {
+document.querySelector('main').onclick = e => {
   const key = e.target.dataset.sort;
   if (!key) return;
   sort = { key, dir: sort.key === key ? -sort.dir : key === 'score' ? -1 : 1 };
