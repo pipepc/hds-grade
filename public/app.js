@@ -82,6 +82,8 @@ let selected;
 async function showDetail(id) {
   selected = id;
   const r = releases.find(x => x.id === id);
+  // Evento de analítica; si GoatCounter no está cargado o está bloqueado, no pasa nada
+  try { window.goatcounter?.count({ path: `release-${id}`, title: r.title, event: true }); } catch {}
   $('detail').hidden = false;
   $('detail').scrollTop = 0;
   document.body.classList.add('open');
