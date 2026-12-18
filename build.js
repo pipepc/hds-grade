@@ -96,7 +96,10 @@ function releasePages(list, siteUrl, analytics, esc) {
     const ld = { '@context': 'https://schema.org', '@type': 'MusicRelease', name: r.title, ...(r.year && { datePublished: String(r.year) }), ...(r.catno && { catalogNumber: r.catno }), recordLabel: undefined, byArtist: { '@type': 'MusicGroup', name: 'Héroes del Silencio' }, ...(link && { url: link }) };
     const tracks = d.tracks.length ? `<h2>Canciones</h2><ol>${d.tracks.map(([pos, t, dur]) => `<li>${esc(pos)} ${esc(t)} <small>${esc(dur)}</small></li>`).join('')}</ol>` : '';
     const ids = d.ids.length ? `<h2>Identificadores</h2><ul>${d.ids.map(([t, v]) => `<li>${esc(t)}: ${esc(v)}</li>`).join('')}</ul>` : '';
-    const img = d.images?.[0] ? `<img src="${esc(d.images[0][0])}" alt="Imagen de ${esc(r.title)}" width="300" style="max-width:100%">` : '';
+    const imgs = d.images || [];
+    const img = imgs.length ? `<img id="photo" src="${esc(imgs[0][0])}" alt="Imagen de ${esc(r.title)}" width="320" style="max-width:100%">`
+      + (imgs.length > 1 ? `<div class="thumbs">${imgs.map(([full, small], i) => `<button data-full="${esc(full)}" aria-label="Ver imagen ${i + 1}"><img src="${esc(small || full)}" alt="" loading="lazy"></button>`).join('')}</div>
+    <script>document.querySelector('.thumbs').onclick=e=>{const b=e.target.closest('[data-full]');if(b)document.getElementById('photo').src=b.dataset.full}</script>` : '') : '';
     const html = `<!doctype html>
 <html lang="es">
 <head>
@@ -124,7 +127,7 @@ function releasePages(list, siteUrl, analytics, esc) {
   <main>
     ${img}
     <p>${d.votes ? `★ ${d.rating.toFixed(2).replace('.', ',')} de 5 (${d.votes} votos). ` : 'Sin votos. '}${d.have != null ? `${d.have.toLocaleString('es-ES')} usuarios de Discogs la tienen. ` : ''}${price ? `${d.forSale} a la venta desde ${price}.` : 'Ninguna copia a la venta.'}</p>
-    <p><a href="${esc(d.url)}" target="_blank" rel="noopener">Ver en Discogs</a> · <a href="${up}#release-${r.id}">Verla en el índice</a></p>
+    <p><a href="${esc(d.url)}" target="_blank" rel="noopener">Ver en Discogs</a></p>
     ${tracks}${ids}${d.notes ? `<h2>Notas</h2><p class="notes">${esc(d.notes)}</p>` : ''}
   </main>
   <footer><small>Esta aplicación usa la API de Discogs, pero no está afiliada, patrocinada ni respaldada por Discogs. Datos de <a href="https://www.discogs.com">Discogs</a>.</small></footer>
@@ -153,7 +156,6 @@ async function main() {
       }
     } while (++page <= pages);
     assignPaths(list);
-    fs.mkdirSync('public/details', { recursive: true });
 
     let failed = 0;
     for (const [n, r] of list.entries()) {
@@ -176,7 +178,6 @@ async function main() {
           url: d.uri
         };
         DETAILS.set(r.id, detail);
-        fs.writeFileSync(`public/details/${r.id}.json`, JSON.stringify(detail));
       } catch (e) { failed++; console.warn(r.id, e.message); }
       if (n % 50 === 0) console.log(`${n + 1} de ${list.length}`);
     }
