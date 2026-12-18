@@ -23,21 +23,41 @@ async function api(route, params = {}) {
   throw new Error('Discogs: demasiadas peticiones');
 }
 
+const DETAILS = new Map();
+
+const slug = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const RESERVED = new Set(['details', 'favicon-svg', 'sitemap-xml']);
+
+// Ruta de cada edición: /titulo/formato/edicion/ (la edición se hace única añadiendo el id si hace falta)
+function assignPaths(list) {
+  const used = new Set();
+  for (const r of list) {
+    let title = slug(r.title) || 'release';
+    if (RESERVED.has(title)) title = `disco-${title}`;
+    const format = slug(r.format) || 'edicion';
+    const edition = slug([r.country, r.year, r.catno].filter(Boolean).join(' ')) || String(r.id);
+    let path = `${title}/${format}/${edition}`;
+    if (used.has(path)) path += `-${r.id}`;
+    used.add(path);
+    r.path = path;
+  }
+}
+
 // Escribe la tabla en el HTML para que los buscadores la lean sin ejecutar JavaScript
 function seo(list) {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const rows = [...list].sort((a, b) => (b.info?.price ?? -1) - (a.info?.price ?? -1)).map(r => `<tr><td></td><td>${esc(r.title)}</td><td>${r.year ?? ''}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td><td>${r.info?.have ?? ''}</td><td>${r.info?.price != null ? r.info.price.toFixed(2).replace('.', ',') + ' €' : 'Sin stock'}</td></tr>`).join('');
+  const rows = [...list].sort((a, b) => (b.info?.price ?? -1) - (a.info?.price ?? -1)).map(r => `<tr><td></td><td><a href="${r.path}/">${esc(r.title)}</a></td><td>${r.year ?? ''}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td><td>${r.info?.have ?? ''}</td><td>${r.info?.price != null ? r.info.price.toFixed(2).replace('.', ',') + ' €' : 'Sin stock'}</td></tr>`).join('');
   let html = fs.readFileSync('public/index.html', 'utf8')
     .replace(/<tbody id="rows">[\s\S]*?<\/tbody>/, () => `<tbody id="rows">${rows}</tbody>`);
 
   // Analytics (GoatCounter): solo se añade si GOATCOUNTER_CODE está definido
   html = html.replace(/<!-- analytics -->[\s\S]*?<!-- \/analytics -->\s*/, '');
+  let analytics = '';
   const gc = (process.env.GOATCOUNTER_CODE || '').trim();
   if (/^[a-z0-9-]+$/i.test(gc)) {
-    html = html.replace('</head>', () => `<!-- analytics -->
-  <script data-goatcounter="https://${gc}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-<!-- /analytics -->
-</head>`);
+    analytics = `<script data-goatcounter="https://${gc}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>`;
+    html = html.replace('</head>', () => `<!-- analytics -->\n  ${analytics}\n<!-- /analytics -->\n</head>`);
   } else if (gc) console.warn('GOATCOUNTER_CODE no es válido (solo letras, números y guiones); se omite.');
 
   const url = (process.env.SITE_URL || '').replace(/\/?$/, '/');
@@ -48,9 +68,64 @@ function seo(list) {
   <meta property="og:image" content="${url}og.png">
   <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>`);
-    fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${url}</loc><lastmod>${new Date().toISOString()}</lastmod></url></urlset>`);
+    const now = new Date().toISOString();
+    const urls = [url, ...list.map(r => `${url}${r.path}/`)];
+    fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${u}</loc><lastmod>${now}</lastmod></url>`).join('')}</urlset>`);
   }
   fs.writeFileSync('public/index.html', html);
+  releasePages(list, url === '/' ? '' : url, analytics, esc);
+}
+
+// Una página estática por edición, para que los buscadores puedan indexarla
+function releasePages(list, siteUrl, analytics, esc) {
+  for (const r of list) {
+    const d = DETAILS.get(r.id);
+    if (!d) continue;
+    const price = d.price != null ? d.price.toFixed(2).replace('.', ',') + ' €' : null;
+    const title = `${r.title} (${[r.year, r.format].filter(Boolean).join(', ')}) – Héroes del Silencio`;
+    const desc = `Edición de «${r.title}» de Héroes del Silencio${r.year ? ' (' + r.year + ')' : ''}: ${r.format}${r.country ? ', ' + r.country : ''}. ${d.votes ? `Valoración ${d.rating.toFixed(2).replace('.', ',')} de 5 con ${d.votes} votos. ` : ''}${price ? 'Desde ' + price + '.' : 'Sin copias a la venta.'}`;
+    const link = siteUrl ? `${siteUrl}${r.path}/` : '';
+    const up = '../'.repeat(r.path.split('/').length);
+    const ld = { '@context': 'https://schema.org', '@type': 'MusicRelease', name: r.title, ...(r.year && { datePublished: String(r.year) }), ...(r.catno && { catalogNumber: r.catno }), recordLabel: undefined, byArtist: { '@type': 'MusicGroup', name: 'Héroes del Silencio' }, ...(link && { url: link }) };
+    const tracks = d.tracks.length ? `<h2>Canciones</h2><ol>${d.tracks.map(([pos, t, dur]) => `<li>${esc(pos)} ${esc(t)} <small>${esc(dur)}</small></li>`).join('')}</ol>` : '';
+    const ids = d.ids.length ? `<h2>Identificadores</h2><ul>${d.ids.map(([t, v]) => `<li>${esc(t)}: ${esc(v)}</li>`).join('')}</ul>` : '';
+    const img = d.images?.[0] ? `<img src="${esc(d.images[0][0])}" alt="Imagen de ${esc(r.title)}" width="300" style="max-width:100%">` : '';
+    const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(desc)}">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(desc)}">
+  ${link ? `<link rel="canonical" href="${link}">\n  <meta property="og:url" content="${link}">\n  <meta property="og:image" content="${siteUrl}og.png">` : ''}
+  <link rel="icon" href="${up}favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="${up}style.css">
+  <script type="application/ld+json">${JSON.stringify(ld)}</script>
+  ${analytics}
+</head>
+<body>
+  <header>
+    <p><a href="${up}">← Índice de valoración de Héroes del Silencio</a></p>
+    <h1>${esc(r.title)}</h1>
+    <p>${esc([r.year, r.format, r.country].filter(Boolean).join(' · '))}${r.catno ? ' · Catálogo: ' + esc(r.catno) : ''}</p>
+  </header>
+  <main>
+    ${img}
+    <p>${d.votes ? `★ ${d.rating.toFixed(2).replace('.', ',')} de 5 (${d.votes} votos). ` : 'Sin votos. '}${d.have != null ? `${d.have.toLocaleString('es-ES')} usuarios de Discogs la tienen. ` : ''}${price ? `${d.forSale} a la venta desde ${price}.` : 'Ninguna copia a la venta.'}</p>
+    <p><a href="${esc(d.url)}" target="_blank" rel="noopener">Ver en Discogs</a> · <a href="${up}#release-${r.id}">Verla en el índice</a></p>
+    ${tracks}${ids}${d.notes ? `<h2>Notas</h2><p class="notes">${esc(d.notes)}</p>` : ''}
+  </main>
+  <footer><small>Esta aplicación usa la API de Discogs, pero no está afiliada, patrocinada ni respaldada por Discogs. Datos de <a href="https://www.discogs.com">Discogs</a>.</small></footer>
+</body>
+</html>`;
+    fs.mkdirSync(`public/${r.path}`, { recursive: true });
+    fs.writeFileSync(`public/${r.path}/index.html`, html);
+  }
 }
 
 async function main() {
@@ -70,6 +145,7 @@ async function main() {
         });
       }
     } while (++page <= pages);
+    assignPaths(list);
     fs.mkdirSync('public/details', { recursive: true });
 
     let failed = 0;
@@ -92,6 +168,7 @@ async function main() {
           notes: d.notes,
           url: d.uri
         };
+        DETAILS.set(r.id, detail);
         fs.writeFileSync(`public/details/${r.id}.json`, JSON.stringify(detail));
       } catch (e) { failed++; console.warn(r.id, e.message); }
       if (n % 50 === 0) console.log(`${n + 1} de ${list.length}`);

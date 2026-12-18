@@ -18,6 +18,7 @@ async function load() {
     releases = data.releases;
     $('status').textContent = `${releases.length} ediciones. Actualizado el ${new Date(data.updated).toLocaleString('es-ES')}.`;
     render();
+    openFromHash();
   } catch (e) {
     $('status').textContent = e.message;
   }
@@ -82,6 +83,7 @@ let selected;
 async function showDetail(id) {
   selected = id;
   const r = releases.find(x => x.id === id);
+  if (location.hash !== `#release-${id}`) location.hash = `release-${id}`;
   // Evento de analítica; si GoatCounter no está cargado o está bloqueado, no pasa nada
   try { window.goatcounter?.count({ path: `release-${id}`, title: r.title, event: true }); } catch {}
   $('detail').hidden = false;
@@ -97,7 +99,7 @@ async function showDetail(id) {
       <p>${esc(r.format)}<br>${esc(r.country)}, ${esc(d.released || r.year || 'fecha desconocida')}<br>Catálogo: ${esc(r.catno)}</p>
       <p>${d.votes ? `★ ${d.rating.toFixed(2)} con ${d.votes} votos` : 'Sin votos'}<br>
       ${d.forSale ? `${d.forSale} a la venta desde ${money(d.price)}` : 'Ninguna copia a la venta'}</p>
-      <p><a href="${esc(d.url)}" target="_blank" rel="noopener">Ver en Discogs</a></p>
+      <p><a href="${esc(d.url)}" target="_blank" rel="noopener">Ver en Discogs</a> · <a href="${r.path}/">Página de esta edición</a></p>
       <h3>Canciones</h3>
       <ul>${d.tracks.map(([pos, t, dur]) => `<li>${esc(pos)} ${esc(t)} <small>${esc(dur)}</small></li>`).join('')}</ul>
       ${d.ids.length ? `<h3>Identificadores</h3><ul>${d.ids.map(([t, v]) => `<li>${esc(t)}: ${esc(v)}</li>`).join('')}</ul>` : ''}
@@ -122,8 +124,18 @@ $('reset').onclick = () => {
 };
 $('prev').onclick = () => { page--; render(); };
 $('next').onclick = () => { page++; render(); };
-const close = () => { $('detail').hidden = true; selected = null; document.body.classList.remove('open'); };
-$('close').onclick = close;
+const close = fromNav => {
+  $('detail').hidden = true; selected = null; document.body.classList.remove('open');
+  if (fromNav !== true && location.hash) history.replaceState(null, '', location.pathname + location.search);
+};
+// Enlaces directos: #release-1234567 abre el detalle, y «atrás» lo cierra
+function openFromHash() {
+  const id = Number(location.hash.match(/^#release-(\d+)$/)?.[1]);
+  if (id && id !== selected && releases.some(r => r.id === id)) showDetail(id);
+  else if (!id && selected) close(true);
+}
+window.onhashchange = openFromHash;
+$('close').onclick = () => close();
 $('content').onclick = e => {
   const b = e.target.closest('[data-full]');
   if (!b) return;
