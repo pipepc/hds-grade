@@ -27,16 +27,23 @@ const DETAILS = new Map();
 
 const slug = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// Quita palabras repetidas y limita la longitud (los packs tienen formatos larguísimos)
+const short = (t, max) => {
+  const words = [...new Set(slug(t).split('-').filter(Boolean))];
+  let out = '';
+  for (const w of words) { if ((out + '-' + w).length > max) break; out = out ? `${out}-${w}` : w; }
+  return out || slug(t).slice(0, max);
+};
 const RESERVED = new Set(['details', 'favicon-svg', 'sitemap-xml']);
 
 // Ruta de cada edición: /titulo/formato/edicion/ (la edición se hace única añadiendo el id si hace falta)
 function assignPaths(list) {
   const used = new Set();
   for (const r of list) {
-    let title = slug(r.title) || 'release';
+    let title = short(r.title, 60) || 'release';
     if (RESERVED.has(title)) title = `disco-${title}`;
-    const format = slug(r.format) || 'edicion';
-    const edition = slug([r.country, r.year, r.catno].filter(Boolean).join(' ')) || String(r.id);
+    const format = short(r.format, 40) || 'edicion';
+    const edition = short([r.country, r.year, r.catno].filter(Boolean).join(' '), 60) || String(r.id);
     let path = `${title}/${format}/${edition}`;
     if (used.has(path)) path += `-${r.id}`;
     used.add(path);
