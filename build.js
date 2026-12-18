@@ -30,6 +30,16 @@ function seo(list) {
   let html = fs.readFileSync('public/index.html', 'utf8')
     .replace(/<tbody id="rows">[\s\S]*?<\/tbody>/, () => `<tbody id="rows">${rows}</tbody>`);
 
+  // Analytics (GoatCounter): solo se añade si GOATCOUNTER_CODE está definido
+  html = html.replace(/<!-- analytics -->[\s\S]*?<!-- \/analytics -->\s*/, '');
+  const gc = (process.env.GOATCOUNTER_CODE || '').trim();
+  if (/^[a-z0-9-]+$/i.test(gc)) {
+    html = html.replace('</head>', () => `<!-- analytics -->
+  <script data-goatcounter="https://${gc}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- /analytics -->
+</head>`);
+  } else if (gc) console.warn('GOATCOUNTER_CODE no es válido (solo letras, números y guiones); se omite.');
+
   const url = (process.env.SITE_URL || '').replace(/\/?$/, '/');
   if (url !== '/') {
     const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Héroes del Silencio: índice de valoración de sus discos', url, inLanguage: 'es', dateModified: new Date().toISOString(), about: { '@type': 'MusicGroup', name: 'Héroes del Silencio' } };
