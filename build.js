@@ -127,7 +127,8 @@ function releasePages(list, siteUrl, analytics, esc) {
     const d = DETAILS.get(r.id);
     if (!d) continue;
     const price = d.price != null ? d.price.toFixed(2).replace('.', ',') + ' €' : null;
-    const title = `Héroes del Silencio - ${r.title}`;
+    const formats = [...new Set(r.format.split(', ').filter(Boolean))].slice(0, 4).join(' ');
+    const title = `Héroes del Silencio - ${r.title} (${[r.year, formats, r.country].filter(Boolean).join(', ')})`;
     const desc = `Toda la información acerca de ${r.title} de Héroes del Silencio`;
     const link = siteUrl ? `${siteUrl}${r.path}/` : '';
     const up = '../'.repeat(r.path.split('/').length);
@@ -160,7 +161,7 @@ function releasePages(list, siteUrl, analytics, esc) {
   <header>
     <p><a href="${up}">← Índice de valoración de Héroes del Silencio</a></p>
     <h1>${esc(title)}</h1>
-    <p>${esc([r.year, r.format, r.country].filter(Boolean).join(' · '))}${r.catno ? ' · Catálogo: ' + esc(r.catno) : ''}</p>
+    ${r.catno ? `<p>Catálogo: ${esc(r.catno)}</p>` : ''}
   </header>
   <main>
     ${img}
