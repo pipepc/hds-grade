@@ -34,7 +34,7 @@ const short = (t, max) => {
   for (const w of words) { if ((out + '-' + w).length > max) break; out = out ? `${out}-${w}` : w; }
   return out || slug(t).slice(0, max);
 };
-const RESERVED = new Set(['details', 'favicon-svg', 'sitemap-xml']);
+const RESERVED = new Set(['mapa-del-sitio', 'details', 'favicon-svg', 'sitemap-xml']);
 
 // Ruta de cada edición: /titulo/formato/edicion/ (la edición se hace única añadiendo el id si hace falta)
 function assignPaths(list) {
@@ -77,6 +77,7 @@ function seo(list) {
 </head>`);
     const now = new Date().toISOString();
     const urls = [url, ...list.map(r => `${url}${r.path}/`)];
+    fs.writeFileSync('public/sitemap.txt', urls.join('\n') + '\n');
     fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url><loc>${u}</loc><lastmod>${now}</lastmod></url>`).join('\n')}
@@ -87,6 +88,37 @@ ${urls.map(u => `  <url><loc>${u}</loc><lastmod>${now}</lastmod></url>`).join('\
   }
   fs.writeFileSync('public/index.html', html);
   releasePages(list, url === '/' ? '' : url, analytics, esc);
+  sitemapPage(list, url === '/' ? '' : url, analytics, esc);
+}
+
+// Mapa del sitio en HTML: título y dirección de cada edición
+function sitemapPage(list, siteUrl, analytics, esc) {
+  const items = [...list].sort((a, b) => a.title.localeCompare(b.title, 'es') || (a.year || 0) - (b.year || 0)).map(r => {
+    const full = `${siteUrl}${r.path}/`;
+    return `<li><a href="../${esc(r.path)}/">Héroes del Silencio - ${esc(r.title)}</a> <small>(${esc([r.year, r.format, r.country].filter(Boolean).join(', '))}) ${siteUrl ? esc(full) : ''}</small></li>`;
+  }).join('\n');
+  const title = 'Mapa del sitio: todas las ediciones de Héroes del Silencio';
+  fs.mkdirSync('public/mapa-del-sitio', { recursive: true });
+  fs.writeFileSync('public/mapa-del-sitio/index.html', `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <meta name="description" content="Listado de todas las ediciones de Héroes del Silencio con su título y dirección.">
+  ${siteUrl ? `<link rel="canonical" href="${siteUrl}mapa-del-sitio/">` : ''}
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  ${analytics}
+</head>
+<body>
+  <header><p><a href="../">← Índice de valoración de Héroes del Silencio</a></p><h1>${title}</h1></header>
+  <main><ul>
+${items}
+  </ul></main>
+</body>
+</html>
+`);
 }
 
 // Una página estática por edición, para que los buscadores puedan indexarla
@@ -95,8 +127,8 @@ function releasePages(list, siteUrl, analytics, esc) {
     const d = DETAILS.get(r.id);
     if (!d) continue;
     const price = d.price != null ? d.price.toFixed(2).replace('.', ',') + ' €' : null;
-    const title = `${r.title} (${[r.year, r.format].filter(Boolean).join(', ')}) – Héroes del Silencio`;
-    const desc = `Edición de «${r.title}» de Héroes del Silencio${r.year ? ' (' + r.year + ')' : ''}: ${r.format}${r.country ? ', ' + r.country : ''}. ${d.votes ? `Valoración ${d.rating.toFixed(2).replace('.', ',')} de 5 con ${d.votes} votos. ` : ''}${price ? 'Desde ' + price + '.' : 'Sin copias a la venta.'}`;
+    const title = `Héroes del Silencio - ${r.title}`;
+    const desc = `Toda la información acerca de ${r.title} de Héroes del Silencio`;
     const link = siteUrl ? `${siteUrl}${r.path}/` : '';
     const up = '../'.repeat(r.path.split('/').length);
     const ld = { '@context': 'https://schema.org', '@type': 'MusicRelease', name: r.title, ...(r.year && { datePublished: String(r.year) }), ...(r.catno && { catalogNumber: r.catno }), recordLabel: undefined, byArtist: { '@type': 'MusicGroup', name: 'Héroes del Silencio' }, ...(link && { url: link }) };
@@ -127,7 +159,7 @@ function releasePages(list, siteUrl, analytics, esc) {
 <body>
   <header>
     <p><a href="${up}">← Índice de valoración de Héroes del Silencio</a></p>
-    <h1>${esc(r.title)}</h1>
+    <h1>${esc(title)}</h1>
     <p>${esc([r.year, r.format, r.country].filter(Boolean).join(' · '))}${r.catno ? ' · Catálogo: ' + esc(r.catno) : ''}</p>
   </header>
   <main>
