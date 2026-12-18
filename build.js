@@ -132,7 +132,23 @@ function releasePages(list, siteUrl, analytics, esc) {
     const desc = `Toda la información acerca de ${r.title} de Héroes del Silencio`;
     const link = siteUrl ? `${siteUrl}${r.path}/` : '';
     const up = '../'.repeat(r.path.split('/').length);
-    const ld = { '@context': 'https://schema.org', '@type': 'MusicRelease', name: r.title, ...(r.year && { datePublished: String(r.year) }), ...(r.catno && { catalogNumber: r.catno }), recordLabel: undefined, byArtist: { '@type': 'MusicGroup', name: 'Héroes del Silencio' }, ...(link && { url: link }) };
+    const kinds = { Vinyl: 'VinylFormat', CD: 'CDFormat', Cassette: 'CassetteFormat', DVD: 'DVDFormat', File: 'DigitalFormat' };
+    const kind = r.format.split(', ').map(f => kinds[f]).find(Boolean);
+    const iso = t => { const m = String(t || '').match(/^(?:(\d+):)?(\d+):(\d+)$/); return m ? `PT${m[1] ? m[1] + 'H' : ''}${+m[2]}M${+m[3]}S` : undefined; };
+    const artist = { '@type': 'MusicGroup', name: 'Héroes del Silencio' };
+    const ld = {
+      '@context': 'https://schema.org', '@type': 'MusicRelease',
+      name: r.title,
+      ...(link && { url: link }),
+      ...(r.year && { datePublished: String(r.year) }),
+      ...(r.catno && { catalogNumber: r.catno }),
+      ...(kind && { musicReleaseFormat: `https://schema.org/${kind}` }),
+      byArtist: artist,
+      releaseOf: { '@type': 'MusicAlbum', name: r.title, byArtist: artist },
+      ...(d.tracks.length && { numTracks: d.tracks.length, track: d.tracks.map(([pos, t, dur]) => ({ '@type': 'MusicRecording', name: t, ...(iso(dur) && { duration: iso(dur) }) })) }),
+      ...(d.votes && { aggregateRating: { '@type': 'AggregateRating', ratingValue: d.rating, ratingCount: d.votes, bestRating: 5, worstRating: 1 } }),
+      ...(d.price != null && { offers: { '@type': 'AggregateOffer', lowPrice: d.price, priceCurrency: 'EUR', offerCount: d.forSale, availability: 'https://schema.org/InStock' } })
+    };
     const tracks = d.tracks.length ? `<h2>Canciones</h2><ol>${d.tracks.map(([pos, t, dur]) => `<li>${esc(pos)} ${esc(t)} <small>${esc(dur)}</small></li>`).join('')}</ol>` : '';
     const ids = d.ids.length ? `<h2>Identificadores</h2><ul>${d.ids.map(([t, v]) => `<li>${esc(t)}: ${esc(v)}</li>`).join('')}</ul>` : '';
     const imgs = d.images || [];
