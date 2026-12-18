@@ -77,7 +77,13 @@ function seo(list) {
 </head>`);
     const now = new Date().toISOString();
     const urls = [url, ...list.map(r => `${url}${r.path}/`)];
-    fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${u}</loc><lastmod>${now}</lastmod></url>`).join('')}</urlset>`);
+    fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(u => `  <url><loc>${u}</loc><lastmod>${now}</lastmod></url>`).join('\n')}
+</urlset>
+`);
+    // Solo lo leen los buscadores si la web está en la raíz de un dominio (dominio propio)
+    fs.writeFileSync('public/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${url}sitemap.xml\n`);
   }
   fs.writeFileSync('public/index.html', html);
   releasePages(list, url === '/' ? '' : url, analytics, esc);
