@@ -24,6 +24,7 @@ async function api(route, params = {}) {
 }
 
 const DETAILS = new Map();
+let CSS = ''; // style.css minificado, se incrusta en cada página para no bloquear el renderizado
 
 const slug = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -53,6 +54,7 @@ function assignPaths(list) {
 
 // Escribe la tabla en el HTML para que los buscadores la lean sin ejecutar JavaScript
 function seo(list) {
+  CSS = fs.readFileSync('public/style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ?([{};:,]) ?/g, '$1').trim();
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const rows = [...list].sort((a, b) => (b.info?.price ?? -1) - (a.info?.price ?? -1)).map(r => `<tr><td></td><td><a href="${r.path}/">${esc(r.title)}</a></td><td>${r.year ?? ''}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td><td>${r.info?.have ?? ''}</td><td>${r.info?.price != null ? r.info.price.toFixed(2).replace('.', ',') + ' €' : 'Sin stock'}</td></tr>`).join('');
   let html = fs.readFileSync('public/index.html', 'utf8')
@@ -99,6 +101,7 @@ ${files.map(f => `  <sitemap><loc>${url}${f}</loc><lastmod>${now}</lastmod></sit
     // Solo lo leen los buscadores si la web está en la raíz de un dominio (dominio propio)
     fs.writeFileSync('public/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${url}sitemap.xml\n`);
   }
+  html = html.replace(/<link rel="stylesheet" href="style\.css">|<style id="inline-css">[\s\S]*?<\/style>/, () => `<style id="inline-css">${CSS}</style>`);
   fs.writeFileSync('public/index.html', html);
   releasePages(list, url === '/' ? '' : url, analytics, esc);
   sitemapPage(list, url === '/' ? '' : url, analytics, esc);
@@ -121,7 +124,7 @@ function sitemapPage(list, siteUrl, analytics, esc) {
   <meta name="description" content="Listado de todas las ediciones de Héroes del Silencio con su título y dirección.">
   ${siteUrl ? `<link rel="canonical" href="${siteUrl}mapa-del-sitio/">` : ''}
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../style.css">
+  <style>${CSS}</style>
   ${analytics}
 </head>
 <body>
@@ -182,7 +185,7 @@ function releasePages(list, siteUrl, analytics, esc) {
   <meta property="og:description" content="${esc(desc)}">
   ${link ? `<link rel="canonical" href="${link}">\n  <meta property="og:url" content="${link}">\n  <meta property="og:image" content="${siteUrl}og.png">` : ''}
   <link rel="icon" href="${up}favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="${up}style.css">
+  <style>${CSS}</style>
   <script type="application/ld+json">${JSON.stringify(ld)}</script>
   ${analytics}
 </head>
