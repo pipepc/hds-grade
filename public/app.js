@@ -77,5 +77,5 @@ $('reset').onclick = () => {
 $('prev').onclick = () => { page--; render(); };
 $('next').onclick = () => { page++; render(); };
 
-render();
+// La tabla ya viene escrita en el HTML; solo se vuelve a pintar cuando llegan los datos
 load();

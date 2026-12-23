@@ -56,9 +56,25 @@ function assignPaths(list) {
 function seo(list) {
   CSS = fs.readFileSync('public/style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ?([{};:,]) ?/g, '$1').trim();
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const rows = [...list].sort((a, b) => (b.info?.price ?? -1) - (a.info?.price ?? -1)).map(r => `<tr><td></td><td><a href="${r.path}/">${esc(r.title)}</a></td><td>${r.year ?? ''}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td><td>${r.info?.have ?? ''}</td><td>${r.info?.price != null ? r.info.price.toFixed(2).replace('.', ',') + ' €' : 'Sin stock'}</td></tr>`).join('');
+  // Las mismas 50 primeras filas que pinta app.js, para que al cargar no se desplace nada
+  const PER_PAGE = 50;
+  const sorted = [...list].sort((a, b) => (b.info?.price ?? -1) - (a.info?.price ?? -1));
+  const pages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
+  const money = n => n == null ? 'Sin stock' : n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+  const rows = sorted.slice(0, PER_PAGE).map(r => `
+    <tr>
+      <td>${r.thumb ? `<a href="${esc(r.path)}/"><img class="cover" loading="lazy" src="${esc(r.thumb)}" alt="Portada de ${esc(r.title)}"></a>` : ''}</td>
+      <td><a href="${esc(r.path)}/">${esc(r.title)}</a><br><small>${esc(r.catno)}</small></td>
+      <td>${r.year ?? '—'}</td><td>${esc(r.format)}</td><td>${esc(r.country)}</td>
+      <td>${r.info?.have?.toLocaleString('es-ES') ?? '—'}</td>
+      <td>${r.info ? money(r.info.price) : '…'}</td>
+    </tr>`).join('');
   let html = fs.readFileSync('public/index.html', 'utf8')
-    .replace(/<tbody id="rows">[\s\S]*?<\/tbody>/, () => `<tbody id="rows">${rows}</tbody>`);
+    .replace(/<tbody id="rows">[\s\S]*?<\/tbody>/, () => `<tbody id="rows">${rows}</tbody>`)
+    .replace(/<p id="status"[^>]*>[^<]*<\/p>/, () => `<p id="status" role="status">${list.length} ediciones.</p>`)
+    .replace(/<span id="page">[^<]*<\/span>/, () => `<span id="page">Página 1 de ${pages}</span>`)
+    .replace(/<button id="prev"[^>]*>/, '<button id="prev" disabled>')
+    .replace(/<button id="next"[^>]*>/, () => `<button id="next"${pages > 1 ? '' : ' disabled'}>`);
 
   // Analytics (GoatCounter): solo se añade si GOATCOUNTER_CODE está definido
   html = html.replace(/<!-- analytics -->[\s\S]*?<!-- \/analytics -->\s*/, '');
