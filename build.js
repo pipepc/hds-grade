@@ -78,10 +78,23 @@ function seo(list) {
     const now = new Date().toISOString();
     const urls = [url, ...list.map(r => `${url}${r.path}/`)];
     fs.writeFileSync('public/sitemap.txt', urls.join('\n') + '\n');
-    fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+    // sitemap.xml es un índice; cada archivo hijo (en la misma carpeta) tiene como máximo 50 direcciones
+    const PER_FILE = 50;
+    const files = [];
+    for (let i = 0; i < urls.length; i += PER_FILE) {
+      const name = `sitemap-${files.length + 1}.xml`;
+      files.push(name);
+      fs.writeFileSync(`public/${name}`, `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(u => `  <url><loc>${u}</loc><lastmod>${now}</lastmod></url>`).join('\n')}
+${urls.slice(i, i + PER_FILE).map(u => `  <url><loc>${u}</loc><lastmod>${now}</lastmod></url>`).join('\n')}
 </urlset>
+`);
+    }
+    for (const f of fs.readdirSync('public')) if (/^sitemap-\d+\.xml$/.test(f) && !files.includes(f)) fs.unlinkSync(`public/${f}`);
+    fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${files.map(f => `  <sitemap><loc>${url}${f}</loc><lastmod>${now}</lastmod></sitemap>`).join('\n')}
+</sitemapindex>
 `);
     // Solo lo leen los buscadores si la web está en la raíz de un dominio (dominio propio)
     fs.writeFileSync('public/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${url}sitemap.xml\n`);
